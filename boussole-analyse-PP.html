@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boussole · Analyse de classe (PP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --acad:#6E5BA6; --acad-soft:#efeaf6;
+  --soc:#34a98f;  --soc-soft:#e3f4ef;
+  --comp:#ed9f3c; --comp-soft:#fdf0dc;
+  --ink:#2b2740;  --ink-soft:#6b6680;
+  --line:#e7e4ef; --bg:#f7f6fb; --card:#fff;
+  --primary:#6E5BA6; --primary-dk:#56468a;
+  --l3:#d9534f; --l3-bg:#fdeceb; --l3-bd:#f5cfcd;
+  --l2:#e0892f; --l2-bg:#fdf3e6; --l2-bd:#f6e0c1;
+  --l1:#34a98f; --l1-bg:#e9f6f1; --l1-bd:#c9ebe0;
+  --r:18px;
+  --fd:'Bricolage Grotesque',system-ui,sans-serif;
+  --fb:'Inter',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fb);color:var(--ink);line-height:1.55;overflow-x:hidden;
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(110,91,166,.12), transparent 60%),
+    radial-gradient(800px 480px at 100% 0%, rgba(52,169,143,.10), transparent 55%),
+    radial-gradient(700px 600px at 50% 120%, rgba(237,159,60,.10), transparent 55%),
+    var(--bg);
+  padding:24px 16px 80px}
+.wrap{max-width:980px;margin:0 auto}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--fd);font-weight:800;font-size:18px}
+.brand .dots{display:inline-flex;gap:4px}
+.brand .dots i{width:11px;height:11px;border-radius:50%}
+.brand .dots i:nth-child(1){background:var(--acad)}
+.brand .dots i:nth-child(2){background:var(--soc)}
+.brand .dots i:nth-child(3){background:var(--comp)}
+.role{font-size:12px;font-weight:700;color:var(--primary);background:#f1edf8;padding:5px 11px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 18px 50px -28px rgba(43,39,64,.45)}
+.pad{padding:30px}
+@media(max-width:620px){.pad{padding:20px}}
+
+.eyebrow{font-weight:700;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--primary)}
+h1{font-family:var(--fd);font-weight:800;font-size:clamp(26px,5vw,38px);line-height:1.05;letter-spacing:-.02em;margin:10px 0 12px}
+h1 .em{background:linear-gradient(105deg,var(--acad),var(--soc) 55%,var(--comp));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:15.5px;color:var(--ink-soft);max-width:62ch}
+
+/* dropzone */
+.drop{margin:22px 0 6px;border:2px dashed #cfc9de;border-radius:16px;padding:34px 24px;text-align:center;
+  background:#fbfaff;cursor:pointer;transition:.18s}
+.drop:hover,.drop.drag{border-color:var(--primary);background:#f4f1fb}
+.drop .big{font-family:var(--fd);font-weight:700;font-size:18px;margin-bottom:6px}
+.drop .sm{font-size:13.5px;color:var(--ink-soft)}
+.drop .ic{width:46px;height:46px;border-radius:13px;background:var(--primary);color:#fff;display:grid;place-items:center;margin:0 auto 14px;font-size:22px;font-weight:800;font-family:var(--fd)}
+
+.cfg{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:13px;font-weight:600;color:var(--ink-soft)}
+input{font-family:var(--fb);font-size:15px;color:var(--ink);background:#fbfaff;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px}
+input:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 4px rgba(110,91,166,.12)}
+input.w90{width:90px}
+
+.btn{font-family:var(--fd);font-weight:700;font-size:15px;border:none;border-radius:13px;padding:13px 20px;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--primary);color:#fff;box-shadow:0 12px 26px -12px rgba(110,91,166,.8)}
+.btn.primary:hover{background:var(--primary-dk);transform:translateY(-1px)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.line{background:#fff;color:var(--ink-soft);border:1.5px solid var(--line)}
+.btn.line:hover{color:var(--ink);border-color:var(--primary)}
+.btn.ghost{background:#f4f2fa;color:var(--primary)}
+.btn.ghost:hover{background:#ece8f6}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+.filelist{margin-top:16px;display:grid;gap:6px;max-height:230px;overflow:auto}
+.filerow{display:flex;align-items:center;gap:10px;font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.filerow .st{flex:none;width:9px;height:9px;border-radius:50%}
+.filerow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filerow .tag{font-size:11px;font-weight:700;color:var(--ink-soft)}
+.st.ok{background:var(--l1)} .st.err{background:var(--l3)}
+
+.progress{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:16px}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acad),var(--soc),var(--comp));transition:width .25s}
+
+/* ===== dashboard ===== */
+.section{margin-top:26px}
+.section-h{font-family:var(--fd);font-weight:800;font-size:20px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.section-h .pill{font-size:12px;font-weight:700;background:var(--primary);color:#fff;padding:3px 10px;border-radius:999px}
+.section-sub{font-size:13.5px;color:var(--ink-soft);margin-bottom:14px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:15px 16px;background:#fff}
+.kpi .n{font-family:var(--fd);font-weight:800;font-size:30px;line-height:1}
+.kpi .l{font-size:12.5px;color:var(--ink-soft);margin-top:5px;font-weight:600}
+.kpi.l3 .n{color:var(--l3)} .kpi.l2 .n{color:var(--l2)} .kpi.l1 .n{color:var(--l1)}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.chartwrap{display:grid;place-items:center}
+.chartwrap svg{width:100%;height:auto;max-width:420px}
+
+.sphere-bars{display:grid;gap:13px}
+.sb{display:grid;grid-template-columns:120px 1fr 40px;align-items:center;gap:12px;font-size:13.5px}
+@media(max-width:620px){.sb{grid-template-columns:92px 1fr 36px}}
+.sb .nm{font-weight:700;font-family:var(--fd);display:flex;align-items:center;gap:7px}
+.sb .nm i{width:11px;height:11px;border-radius:3px;flex:none}
+.sb .track{height:11px;background:var(--line);border-radius:999px;overflow:hidden}
+.sb .fill{height:100%;border-radius:999px}
+.sb .val{font-weight:700;text-align:right;font-family:var(--fd)}
+
+/* alert cards */
+.alerts{display:grid;gap:12px}
+.acard{border-radius:15px;border:1.5px solid var(--line);overflow:hidden}
+.acard.l3{border-color:var(--l3-bd)} .acard.l2{border-color:var(--l2-bd)}
+.acard-h{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.acard.l3 .acard-h{background:var(--l3-bg)} .acard.l2 .acard-h{background:var(--l2-bg)}
+.acard-h .who{font-family:var(--fd);font-weight:800;font-size:16px}
+.acard-h .meta{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.lvl-badge{margin-left:auto;font-size:11px;font-weight:800;padding:4px 11px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.lvl-badge.l3{background:var(--l3)} .lvl-badge.l2{background:var(--l2)}
+.acard-b{padding:14px 16px;background:#fff}
+.flagline{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:9px}
+.flagline:last-child{margin-bottom:0}
+.flagline .fb{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px}
+.flagline.l3 .fb{background:var(--l3)} .flagline.l2 .fb{background:var(--l2)}
+.flagline b{font-weight:700}
+.flagline .tip{color:var(--ink-soft);font-style:italic}
+.lowitems{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink-soft);background:#fbfaff}
+.chip.bad{color:var(--l3);border-color:var(--l3-bd);background:var(--l3-bg)}
+.chip.warn{color:var(--l2);border-color:var(--l2-bd);background:var(--l2-bg)}
+.studcomment{margin-top:11px;background:#fbfaff;border:1px solid var(--line);border-radius:11px;padding:10px 13px;font-size:13.5px;font-style:italic}
+.evolution{margin-top:9px;font-size:13px;font-weight:600;color:var(--l3)}
+
+/* table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-family:var(--fd);font-weight:700;font-size:12.5px;color:var(--ink-soft);background:#faf9fd;position:sticky;top:0}
+td.num,th.num{text-align:center}
+tr:last-child td{border-bottom:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.dot.l3{background:var(--l3)} .dot.l2{background:var(--l2)} .dot.l1{background:var(--l1)}
+.cell-score{font-weight:700;font-family:var(--fd)}
+.cell-score.bad{color:var(--l3)} .cell-score.warn{color:var(--l2)}
+
+.collective{display:grid;gap:11px}
+.ci{display:grid;grid-template-columns:170px 1fr 40px;align-items:center;gap:12px;font-size:13.5px}
+@media(max-width:620px){.ci{grid-template-columns:120px 1fr 34px}}
+.ci .nm{font-weight:600;display:flex;align-items:center;gap:7px}
+.ci .nm i{width:9px;height:9px;border-radius:3px;flex:none}
+.ci .track{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.ci .fill{height:100%;border-radius:999px}
+.ci .val{font-weight:700;text-align:right;font-family:var(--fd)}
+
+.commentlist{display:grid;gap:9px}
+.cmt{border:1px solid var(--line);border-radius:11px;padding:11px 14px;font-size:13.5px}
+.cmt .nm{font-weight:700;font-family:var(--fd);margin-bottom:3px}
+.cmt .tx{font-style:italic;color:var(--ink)}
+
+.callout{border-radius:14px;padding:16px 18px;font-size:13.5px;line-height:1.55}
+.callout.info{background:var(--acad-soft);border:1px solid #e1d9f0}
+.callout b{font-weight:700}
+
+.disclaimer{margin-top:20px;font-size:12.5px;color:var(--ink-soft);line-height:1.5;border-top:1px dashed var(--line);padding-top:14px}
+
+.note{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:18px}
+.hidden{display:none!important}
+.err-msg{color:var(--l3);font-weight:600;font-size:14px;margin-top:12px}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(43,39,64,.5);display:grid;place-items:center;padding:18px;z-index:50}
+.modal{background:#fff;border-radius:18px;max-width:540px;width:100%;max-height:90vh;overflow:auto;padding:26px}
+.modal h3{font-family:var(--fd);font-weight:800;font-size:20px;margin-bottom:6px}
+.mrow{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.mrow input[type=range]{width:100%}
+.mrow .v{font-family:var(--fd);font-weight:700;text-align:right}
+
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;padding:0}
+  .no-print{display:none!important}
+  .card{box-shadow:none;border:none}
+  .pad{padding:0}
+  .acard,.kpi,.cmt,.section{break-inside:avoid}
+  .section{margin-top:18px}
+  .chartwrap svg{max-width:360px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar no-print">
+    <div class="brand"><span class="dots"><i></i><i></i><i></i></span> Boussole</div>
+    <span class="role">Analyse de classe · PP</span>
+  </div>
+
+  <!-- IMPORT -->
+  <section class="card no-print" id="screen-import">
+    <div class="pad">
+      <span class="eyebrow">Conseil de classe · Vie de classe</span>
+      <h1>Lire la <span class="em">boussole</span> de toute la classe</h1>
+      <p class="lead">Déposez les PDF rendus par les élèves. Le programme lit le code de synthèse de chaque PDF, agrège les réponses, repère les situations à suivre et prépare une synthèse imprimable.</p>
+
+      <div class="drop" id="drop">
+        <div class="ic">+</div>
+        <div class="big">Glissez les PDF ici, ou cliquez pour les choisir</div>
+        <div class="sm">Plusieurs fichiers à la fois · les PDF non reconnus seront signalés</div>
+        <input type="file" id="fileInput" accept="application/pdf" multiple class="hidden">
+      </div>
+
+      <div class="cfg">
+        <div class="field"><label for="className">Nom de la classe (facultatif)</label><input id="className" type="text" placeholder="Ex. 2nde 4"></div>
+        <div class="field"><label for="effectif">Effectif</label><input id="effectif" class="w90" type="number" min="1" value="35"></div>
+      </div>
+
+      <div class="filelist hidden" id="filelist"></div>
+      <div class="progress hidden" id="progress"><i></i></div>
+      <div class="err-msg hidden" id="importErr"></div>
+
+      <div class="btnrow">
+        <button class="btn primary" id="analyzeBtn" disabled>Analyser la classe →</button>
+        <button class="btn ghost" id="manualBtn">+ Saisir un élève à la main</button>
+      </div>
+      <p class="note" style="text-align:left;margin-top:14px">Lecture des PDF effectuée <b>localement</b> dans votre navigateur — aucun fichier n'est envoyé sur Internet. Une connexion est requise au premier chargement (lecteur PDF).</p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="card hidden" id="screen-dash">
+    <div class="pad" id="dash"><!-- injecté --></div>
+  </section>
+
+  <div class="btnrow no-print hidden" id="dashActions" style="max-width:980px;margin:18px auto 0">
+    <button class="btn primary" id="pdfBtn">Exporter la synthèse en PDF</button>
+    <button class="btn line" id="anonBtn" aria-pressed="false">Anonymiser (initiales)</button>
+    <button class="btn line" id="resetBtn">Recommencer</button>
+  </div>
+
+</div>
+
+<!-- modal saisie manuelle -->
+<div class="modal-bg hidden no-print" id="modal">
+  <div class="modal">
+    <h3>Saisie manuelle d'un élève</h3>
+    <p class="lead" style="font-size:13.5px;margin-bottom:14px">À utiliser si un PDF n'a pas pu être lu. Reportez les 15 valeurs depuis le bilan de l'élève.</p>
+    <div class="cfg" style="margin:0 0 6px">
+      <div class="field"><label>Prénom</label><input id="mName" type="text"></div>
+      <div class="field"><label>Moment</label><input id="mMoment" type="text" value="Début d'année"></div>
+    </div>
+    <div id="mSliders"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="mSave">Ajouter l'élève</button>
+      <button class="btn line" id="mCancel">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+
+/* ===== modèle d'items (identique à l'outil élève, ordre = id) ===== */
+const ITEMS=[
+ {id:0, sphere:'acad', short:'Motivation'},
+ {id:1, sphere:'acad', short:'Acquis'},
+ {id:2, sphere:'acad', short:'Résolution\nde problème'},
+ {id:3, sphere:'comp', short:'Calme\nen classe'},
+ {id:4, sphere:'comp', short:'Participation\norale'},
+ {id:5, sphere:'comp', short:'Sérénité\nrelationnelle'},
+ {id:6, sphere:'comp', short:'Respect des\nrègles'},
+ {id:7, sphere:'soc',  short:"Recherche\nd'aide"},
+ {id:8, sphere:'soc',  short:'Relation à\nl\u2019enseignant'},
+ {id:9, sphere:'soc',  short:'Relation\naux pairs'},
+ {id:10,sphere:'soc',  short:'Acceptation\npar les pairs'},
+ {id:11,sphere:'acad', short:'Attention'},
+ {id:12,sphere:'acad', short:'Autonomie'},
+ {id:13,sphere:'acad', short:'Initiative'},
+ {id:14,sphere:'acad', short:'Persévérance'},
+];
+const SPHERES={acad:{name:'académique',color:'#6E5BA6'},soc:{name:'sociale',color:'#34a98f'},comp:{name:'comportementale',color:'#ed9f3c'}};
+const labelOf=id=>ITEMS[id].short.replace('\n',' ');
+
+const $=s=>document.querySelector(s);
+let RECORDS=[];      // tous les relevés décodés
+let STUDENTS=[];     // un par élève (relevé le plus récent + analyse + évolution)
+let anonymize=false;
+
+/* ===== lecture PDF ===== */
+async function extractText(file){
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  let text='';
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);
+    const tc=await page.getTextContent();
+    text+=tc.items.map(i=>i.str).join('');
+  }
+  return text;
+}
+function parsePayload(text){
+  const clean=text.replace(/\s+/g,'');
+  const m=clean.match(/BSLSTART([A-Za-z0-9\-_]+)BSLEND/);
+  if(!m) return null;
+  try{
+    let b=m[1].replace(/-/g,'+').replace(/_/g,'/');
+    while(b.length%4) b+='=';
+    const obj=JSON.parse(decodeURIComponent(escape(atob(b))));
+    if(Array.isArray(obj.s) && obj.s.length===15) return obj;
+  }catch(e){}
+  return null;
+}
+
+/* ===== import UI ===== */
+const drop=$('#drop'), fileInput=$('#fileInput'), filelist=$('#filelist');
+let pending=[]; // {file, name, status, record}
+drop.addEventListener('click',()=>fileInput.click());
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag');}));
+drop.addEventListener('drop',e=>{ addFiles([...e.dataTransfer.files]); });
+fileInput.addEventListener('change',e=>{ addFiles([...e.target.files]); });
+
+function addFiles(files){
+  files.filter(f=>f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'))
+       .forEach(f=>pending.push({file:f,name:f.name,status:'wait',record:null}));
+  renderFilelist();
+  $('#analyzeBtn').disabled = pending.length===0;
+}
+function renderFilelist(){
+  if(!pending.length){ filelist.classList.add('hidden'); return; }
+  filelist.classList.remove('hidden');
+  filelist.innerHTML=pending.map((p,i)=>{
+    const cls=p.status==='ok'?'ok':(p.status==='err'?'err':'');
+    const tag=p.status==='ok'?(p.record?.n||'lu'):(p.status==='err'?'non reconnu':'en attente');
+    return `<div class="filerow"><span class="st ${cls}"></span><span class="nm">${p.name}</span><span class="tag">${tag}</span></div>`;
+  }).join('');
+}
+
+$('#analyzeBtn').addEventListener('click', runAnalysis);
+async function runAnalysis(){
+  $('#progress').classList.remove('hidden'); $('#importErr').classList.add('hidden');
+  const bar=$('#progress>i'); let done=0;
+  RECORDS=[];
+  // relevés déjà saisis manuellement
+  pending.filter(p=>p.manual).forEach(p=>{ if(p.record) RECORDS.push(p.record); });
+  for(const p of pending){
+    if(p.manual){ done++; bar.style.width=(done/pending.length*100)+'%'; continue; }
+    try{
+      const text=await extractText(p.file);
+      const rec=parsePayload(text);
+      if(rec){ p.status='ok'; p.record=rec; RECORDS.push(rec); }
+      else{ p.status='err'; }
+    }catch(e){ p.status='err'; }
+    done++; bar.style.width=(done/pending.length*100)+'%';
+    renderFilelist();
+  }
+  const nErr=pending.filter(p=>p.status==='err').length;
+  if(!RECORDS.length){
+    $('#importErr').textContent="Aucun code de synthèse trouvé. Vérifiez que les PDF proviennent bien de l'outil élève (le code figure en bas du bilan). Vous pouvez aussi saisir un élève à la main.";
+    $('#importErr').classList.remove('hidden');
+    $('#progress').classList.add('hidden');
+    return;
+  }
+  buildStudents();
+  renderDashboard(nErr);
+  $('#screen-import').classList.add('hidden');
+  $('#screen-dash').classList.remove('hidden');
+  $('#dashActions').classList.remove('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ===== regroupement par élève + analyse ===== */
+const norm=s=>(s||'').trim().toLowerCase();
+const momentRank=m=>({"Début d'année":0,"Milieu d'année":1,"Fin d'année":2}[m] ?? 1.5);
+
+function buildStudents(){
+  const map=new Map();
+  RECORDS.forEach(r=>{ const k=norm(r.n)+'|'+norm(r.c); if(!map.has(k)) map.set(k,[]); map.get(k).push(r); });
+  STUDENTS=[];
+  map.forEach(list=>{
+    list.sort((a,b)=>momentRank(a.m)-momentRank(b.m));
+    const latest=list[list.length-1], earliest=list[0];
+    const a=analyze(latest.s);
+    let evolution=null;
+    if(list.length>1){
+      const drops=ITEMS.filter(it=>(latest.s[it.id]-earliest.s[it.id])<=-2)
+                       .map(it=>labelOf(it.id));
+      const dAvg=avg(latest.s)-avg(earliest.s);
+      if(drops.length) evolution={type:'drop',from:earliest.m,items:drops};
+      else if(dAvg>=0.8) evolution={type:'up',from:earliest.m};
+      if(drops.length && a.level<3) a.level=Math.max(a.level,2);
+    }
+    STUDENTS.push({name:latest.n||'(sans nom)',classe:latest.c,moment:latest.m,scores:latest.s,comment:latest.cm,analysis:a,evolution,nRelev:list.length});
+  });
+  STUDENTS.sort((x,y)=> y.analysis.level-x.analysis.level || x.analysis.overall-y.analysis.overall);
+}
+const avg=arr=>arr.reduce((a,b)=>a+b,0)/arr.length;
+
+function analyze(s){
+  const val=id=>s[id];
+  const sAvg=sp=>{const ids=ITEMS.filter(i=>i.sphere===sp).map(i=>i.id);return ids.reduce((a,id)=>a+val(id),0)/ids.length;};
+  const acad=sAvg('acad'),soc=sAvg('soc'),comp=sAvg('comp');
+  const alertItems=ITEMS.filter(i=>val(i.id)<=2);
+  const warnItems=ITEMS.filter(i=>val(i.id)>2&&val(i.id)<=4);
+  const engage=avg([0,1,11,12,14,4].map(val));
+  const wellLow=[10,9,8,7,5,0].filter(id=>val(id)<=4).length;
+  const behave=avg([3,5,6].map(val));
+  const flags=[];
+  if(engage<=4 || (val(0)<=3 && (val(1)<=4||val(11)<=4)))
+    flags.push({level:engage<=3?3:2,label:'Risque de décrochage',
+      tip:'Investissement scolaire en retrait. Proposer un entretien, valoriser une réussite concrète, associer la famille et l\'équipe.'});
+  if(wellLow>=3 || val(10)<=2 || val(9)<=2)
+    flags.push({level:(val(10)<=2||wellLow>=4)?3:2,label:'Signaux de mal-être / isolement',
+      tip:'Dimensions affectives et sociales fragiles. Aborder en confiance, sans dramatiser ; relayer vers le CPE, l\'infirmier·ère, le psy-EN.'});
+  if(val(7)<=3)
+    flags.push({level:2,label:'N\'ose pas demander d\'aide',
+      tip:'Difficulté possiblement silencieuse : aller vers l\'élève, proposer un cadre rassurant pour solliciter de l\'aide.'});
+  if(behave<=4 || val(5)<=2 || val(3)<=2)
+    flags.push({level:val(5)<=2?3:2,label:'Tensions / agitation signalées',
+      tip:'L\'élève signale lui-même agitation ou tension. Explorer le contexte (relations, fatigue, charge) avant toute lecture disciplinaire.'});
+  let level=1;
+  if(alertItems.length||flags.some(f=>f.level===3)) level=3;
+  else if(warnItems.length||flags.length) level=2;
+  return {acad,soc,comp,engage,behave,wellLow,alertItems,warnItems,flags,level,overall:(acad+soc+comp)/3};
+}
+
+/* ===== radar (moyenne classe) ===== */
+function polar(cx,cy,r,a){const t=(a-90)*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)];}
+function buildRadar(scores){
+  const W=660,H=660,cx=330,cy=330,R=200,maxR=10,labelR=R+24,N=ITEMS.length,stepA=360/N;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Radar moyen de la classe">`;
+  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1);
+    svg+=`<path d="M${cx} ${cy} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.13"/>`;});
+  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2,rIn=R-9;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[xi0,yi0]=polar(cx,cy,rIn,a1),[xi1,yi1]=polar(cx,cy,rIn,a0);
+    svg+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${xi0.toFixed(1)} ${yi0.toFixed(1)} A${rIn} ${rIn} 0 0 0 ${xi1.toFixed(1)} ${yi1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.85"/>`;});
+  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4"/>`;}
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#fff" stroke-width="2"/>`;
+  ITEMS.forEach((it,i)=>{const[x,y]=polar(cx,cy,R,i*stepA);svg+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="1.4"/>`;});
+  let pts=ITEMS.map((it,i)=>{const v=Math.max(0,Math.min(10,scores[it.id]));const r=R*v/maxR;return polar(cx,cy,r,i*stepA).map(n=>n.toFixed(1)).join(',');}).join(' ');
+  svg+=`<polygon points="${pts}" fill="#2b2740" fill-opacity="0.16" stroke="#2b2740" stroke-width="3" stroke-linejoin="round"/>`;
+  ITEMS.forEach((it,i)=>{const v=Math.max(0,Math.min(10,scores[it.id]));const r=R*v/maxR;const[x,y]=polar(cx,cy,r,i*stepA);
+    svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${SPHERES[it.sphere].color}" stroke="#fff" stroke-width="1.7"/>`;});
+  ITEMS.forEach((it,i)=>{const ang=i*stepA;const[lx,ly]=polar(cx,cy,labelR,ang);const a=(ang-90)*Math.PI/180,cos=Math.cos(a);
+    const anchor=cos>0.15?'start':(cos<-0.15?'end':'middle');const lines=it.short.split('\n');const lh=15,startY=ly-(lines.length-1)*lh/2;
+    lines.forEach((ln,k)=>{svg+=`<text x="${lx.toFixed(1)}" y="${(startY+k*lh).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#3a3550">${ln}</text>`;});});
+  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<text x="${cx+4}" y="${(cy-rr+4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" fill="#9a96ad" font-weight="600">${g}</text>`;}
+  svg+=`</svg>`;return svg;
+}
+
+/* ===== rendu du tableau de bord ===== */
+function displayName(s){
+  if(!anonymize) return s.name;
+  return s.name.split(/\s+/).map(w=>w[0]?w[0].toUpperCase()+'.':'').join('')||'Élève';
+}
+function renderDashboard(nErr){
+  const classe = $('#className').value.trim() || (STUDENTS[0]?.classe) || 'Classe';
+  const effectif = parseInt($('#effectif').value,10)||STUDENTS.length;
+  const moments=[...new Set(STUDENTS.map(s=>s.moment))];
+  const today=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+
+  const l3=STUDENTS.filter(s=>s.analysis.level===3).length;
+  const l2=STUDENTS.filter(s=>s.analysis.level===2).length;
+  const l1=STUDENTS.filter(s=>s.analysis.level===1).length;
+
+  // moyennes classe par item
+  const classAvg=ITEMS.map(it=>avg(STUDENTS.map(s=>s.scores[it.id])));
+  const classScores={}; ITEMS.forEach((it,i)=>classScores[it.id]=classAvg[i]);
+  const sphAvg=sp=>{const ids=ITEMS.filter(i=>i.sphere===sp).map(i=>i.id);return avg(ids.map(id=>classScores[id]));};
+
+  let html='';
+
+  // entête
+  html+=`<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+    <div><span class="eyebrow">Synthèse de classe · Boussole</span>
+      <h1 style="margin-bottom:4px">${classe}</h1></div>
+    <div style="text-align:right;font-size:13px;color:var(--ink-soft);font-weight:600">
+      ${moments.join(' · ')}<br>Analyse du ${today}<br><b style="color:var(--ink)">${STUDENTS.length} / ${effectif}</b> réponses</div>
+  </div>`;
+
+  // KPIs
+  html+=`<div class="section"><div class="kpis">
+    <div class="kpi l3"><div class="n">${l3}</div><div class="l">À évoquer en priorité</div></div>
+    <div class="kpi l2"><div class="n">${l2}</div><div class="l">Points de vigilance</div></div>
+    <div class="kpi l1"><div class="n">${l1}</div><div class="l">Sans signal</div></div>
+    <div class="kpi"><div class="n">${(avg(STUDENTS.map(s=>s.analysis.overall))).toFixed(1)}</div><div class="l">Moyenne générale /10</div></div>
+  </div>`;
+  if(STUDENTS.length<effectif){
+    html+=`<div class="callout info" style="margin-top:14px"><b>${effectif-STUDENTS.length} élève(s) sans réponse.</b> Pensez à vérifier qui n'a pas déposé son bilan — une absence de réponse peut elle-même être un signal.</div>`;
+  }
+  if(nErr){
+    html+=`<div class="callout info" style="margin-top:12px"><b>${nErr} PDF non reconnu(s).</b> Ils n'ont pas pu être lus automatiquement (code absent ou PDF image). Utilisez « Recommencer » puis la saisie manuelle si besoin.</div>`;
+  }
+  html+=`</div>`;
+
+  // vue d'ensemble : radar + sphères
+  html+=`<div class="section">
+    <div class="section-h">Vue d'ensemble de la classe</div>
+    <div class="section-sub">Profil moyen sur les 15 dimensions. Plus la toile est ample, plus le ressenti est favorable.</div>
+    <div class="split">
+      <div class="chartwrap">${buildRadar(classScores)}</div>
+      <div>
+        <div class="sphere-bars">${
+          Object.keys(SPHERES).map(k=>{const a=sphAvg(k),c=SPHERES[k].color;
+            return `<div class="sb"><span class="nm"><i style="background:${c}"></i>${SPHERES[k].name}</span>
+              <span class="track"><span class="fill" style="width:${(a/10*100).toFixed(0)}%;background:${c}"></span></span>
+              <span class="val">${a.toFixed(1)}</span></div>`;}).join('')
+        }</div>
+        <div class="callout info" style="margin-top:16px">Lecture rapide : repérez la sphère la plus basse pour orienter le travail collectif, et croisez avec les alertes individuelles ci-dessous pour les situations particulières.</div>
+      </div>
+    </div>
+  </div>`;
+
+  // ALERTES individuelles
+  const flagged=STUDENTS.filter(s=>s.analysis.level>=2);
+  html+=`<div class="section">
+    <div class="section-h">Élèves à suivre <span class="pill">${flagged.length}</span></div>
+    <div class="section-sub">Classés par priorité. Ces signaux sont déclaratifs : ils servent à amorcer le dialogue, jamais à étiqueter.</div>`;
+  if(!flagged.length){
+    html+=`<div class="callout info">Aucun signal individuel sur cette série de réponses. Restez attentif·ve aux évolutions lors du prochain relevé.</div>`;
+  }else{
+    html+=`<div class="alerts">`;
+    flagged.forEach(s=>{
+      const a=s.analysis;
+      const lv=a.level===3?'l3':'l2';
+      const lowChips=ITEMS.filter(i=>s.scores[i.id]<=4).sort((x,y)=>s.scores[x.id]-s.scores[y.id])
+        .map(i=>`<span class="chip ${s.scores[i.id]<=2?'bad':'warn'}">${labelOf(i.id)} ${s.scores[i.id]}</span>`).join('');
+      html+=`<div class="acard ${lv}">
+        <div class="acard-h">
+          <span class="who">${displayName(s)}</span>
+          <span class="meta">${s.moment} · acad ${a.acad.toFixed(1)} · soc ${a.soc.toFixed(1)} · comp ${a.comp.toFixed(1)}</span>
+          <span class="lvl-badge ${lv}">${a.level===3?'Priorité':'Vigilance'}</span>
+        </div>
+        <div class="acard-b">
+          ${a.flags.map(f=>`<div class="flagline ${f.level===3?'l3':'l2'}"><span class="fb"></span><div><b>${f.label}.</b> <span class="tip">${f.tip}</span></div></div>`).join('')||'<div class="flagline l2"><span class="fb"></span><div>Plusieurs dimensions sous le seuil de vigilance.</div></div>'}
+          ${s.evolution&&s.evolution.type==='drop'?`<div class="evolution">↓ En recul depuis « ${s.evolution.from} » : ${s.evolution.items.join(', ')}.</div>`:''}
+          ${lowChips?`<div class="lowitems">${lowChips}</div>`:''}
+          ${s.comment?`<div class="studcomment">« ${esc(s.comment)} »</div>`:''}
+        </div>
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+  html+=`</div>`;
+
+  // points collectifs (3 plus bas)
+  const order=ITEMS.map(it=>({it,a:classScores[it.id]})).sort((x,y)=>x.a-y.a);
+  const lowCollective=order.filter(o=>o.a<5).slice(0,5);
+  if(lowCollective.length){
+    html+=`<div class="section">
+      <div class="section-h">Points d'attention collectifs</div>
+      <div class="section-sub">Dimensions où la classe entière est la plus basse — pistes pour la vie de classe.</div>
+      <div class="collective">${
+        lowCollective.map(o=>{const c=SPHERES[o.it.sphere].color;
+          return `<div class="ci"><span class="nm"><i style="background:${c}"></i>${labelOf(o.it.id)}</span>
+            <span class="track"><span class="fill" style="width:${(o.a/10*100).toFixed(0)}%;background:${c}"></span></span>
+            <span class="val">${o.a.toFixed(1)}</span></div>`;}).join('')
+      }</div></div>`;
+  }
+
+  // tableau complet
+  html+=`<div class="section">
+    <div class="section-h">Tableau de la classe</div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Élève</th><th>Moment</th><th class="num">Acad.</th><th class="num">Sociale</th><th class="num">Comp.</th><th class="num">Gén.</th><th class="num">Statut</th></tr></thead>
+      <tbody>${
+        STUDENTS.map(s=>{const a=s.analysis;
+          const cell=(v)=>`<td class="num cell-score ${v<=2?'bad':(v<=4?'warn':'')}">${v.toFixed(1)}</td>`;
+          const dot=a.level===3?'l3':(a.level===2?'l2':'l1');
+          return `<tr><td><b>${displayName(s)}</b></td><td>${s.moment}</td>${cell(a.acad)}${cell(a.soc)}${cell(a.comp)}${cell(a.overall)}<td class="num"><span class="dot ${dot}"></span></td></tr>`;
+        }).join('')
+      }</tbody>
+    </table></div>
+  </div>`;
+
+  // mots des élèves
+  const withComments=STUDENTS.filter(s=>s.comment&&s.comment.trim());
+  if(withComments.length){
+    html+=`<div class="section">
+      <div class="section-h">Mots laissés par les élèves <span class="pill">${withComments.length}</span></div>
+      <div class="section-sub">Messages libres — à lire avec attention, ils complètent les chiffres.</div>
+      <div class="commentlist">${
+        withComments.map(s=>`<div class="cmt"><div class="nm">${displayName(s)} <span style="font-weight:400;color:var(--ink-soft)">· ${s.moment}</span></div><div class="tx">« ${esc(s.comment)} »</div></div>`).join('')
+      }</div></div>`;
+  }
+
+  // aide à l'interprétation + cadre
+  html+=`<div class="section">
+    <div class="section-h">Lire et agir</div>
+    <div class="callout info">
+      <b>Comment lire ces résultats.</b> Chaque score est un <b>ressenti déclaré</b> par l'élève à un instant donné : un signal n'est pas un diagnostic, mais une invitation à aller voir. Priorisez les profils « Priorité » (rouge), puis les « Vigilance » (orange).<br><br>
+      <b>Décrochage.</b> Motivation, attention, persévérance et participation basses, surtout combinées, signalent un désengagement : un entretien individuel et une réussite valorisée valent mieux qu'une remarque sur les résultats.<br>
+      <b>Mal-être / isolement.</b> Sentiment d'appartenance, relations aux pairs ou à l'enseignant faibles, refus de demander de l'aide : à aborder en confiance, et à relayer.<br>
+      <b>Tensions.</b> Quand l'élève signale lui-même agitation ou difficulté à se maîtriser, explorez le contexte avant toute lecture disciplinaire.
+    </div>
+    <div class="disclaimer">
+      Outil de positionnement déclaratif, non diagnostique. En présence de signes de mal-être, de décrochage avéré ou de propos préoccupants dans les messages libres, ne restez pas seul·e : mobilisez le CPE, l'infirmier·ère scolaire, le ou la psychologue de l'Éducation nationale, et la famille selon le cadre de l'établissement. En cas d'inquiétude pour la sécurité d'un élève, suivez le protocole de votre établissement sans délai.
+    </div>
+  </div>`;
+
+  $('#dash').innerHTML=html;
+}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+/* ===== actions ===== */
+$('#pdfBtn').addEventListener('click',()=>window.print());
+$('#anonBtn').addEventListener('click',e=>{
+  anonymize=!anonymize; e.currentTarget.setAttribute('aria-pressed',anonymize?'true':'false');
+  e.currentTarget.textContent=anonymize?'Afficher les noms':'Anonymiser (initiales)';
+  renderDashboard(0);
+});
+$('#resetBtn').addEventListener('click',()=>location.reload());
+
+/* ===== saisie manuelle ===== */
+const modal=$('#modal');
+$('#manualBtn').addEventListener('click',openModal);
+$('#mCancel').addEventListener('click',()=>modal.classList.add('hidden'));
+function openModal(){
+  $('#mSliders').innerHTML=ITEMS.map(it=>`
+    <div class="mrow"><span>${labelOf(it.id)}</span>
+      <span style="display:flex;align-items:center;gap:8px"><input type="range" min="1" max="10" value="5" data-id="${it.id}" oninput="this.nextElementSibling.textContent=this.value"><span class="v">5</span></span>
+    </div>`).join('');
+  $('#mName').value=''; $('#mMoment').value="Début d'année";
+  modal.classList.remove('hidden');
+}
+$('#mSave').addEventListener('click',()=>{
+  const s=new Array(15).fill(5);
+  modal.querySelectorAll('input[type=range]').forEach(r=>{s[parseInt(r.dataset.id,10)]=parseInt(r.value,10);});
+  const rec={v:1,n:$('#mName').value.trim()||'(saisie manuelle)',c:$('#className').value.trim()||'',m:$('#mMoment').value.trim()||'—',d:'',s,cm:''};
+  pending.push({manual:true,name:rec.n+' (manuel)',status:'ok',record:rec});
+  renderFilelist();
+  $('#analyzeBtn').disabled=false;
+  modal.classList.add('hidden');
+});
+</script>
+</body>
+</html>
