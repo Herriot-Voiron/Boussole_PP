@@ -80,7 +80,13 @@ input.w90{width:90px}
 .filerow .st{flex:none;width:9px;height:9px;border-radius:50%}
 .filerow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filerow .tag{font-size:11px;font-weight:700;color:var(--ink-soft)}
+.filerow .rm{flex:none;width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);
+  font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:.15s;font-family:var(--fb)}
+.filerow .rm:hover{background:var(--l3-bg);border-color:var(--l3-bd);color:var(--l3)}
 .st.ok{background:var(--l1)} .st.err{background:var(--l3)}
+.filelist-h{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:13px;font-weight:600;color:var(--ink-soft)}
+.filelist-h .clear{background:none;border:none;color:var(--ink-soft);font-weight:600;cursor:pointer;font-family:var(--fb);font-size:13px;text-decoration:underline}
+.filelist-h .clear:hover{color:var(--l3)}
 
 .progress{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:16px}
 .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acad),var(--soc),var(--comp));transition:width .25s}
@@ -220,6 +226,7 @@ tr:last-child td{border-bottom:none}
         <div class="field"><label for="effectif">Effectif</label><input id="effectif" class="w90" type="number" min="1" value="35"></div>
       </div>
 
+      <div class="filelist-h hidden" id="filelistHead"><span id="fileCount"></span><button class="clear" id="clearAll">Tout retirer</button></div>
       <div class="filelist hidden" id="filelist"></div>
       <div class="progress hidden" id="progress"><i></i></div>
       <div class="err-msg hidden" id="importErr"></div>
@@ -239,6 +246,7 @@ tr:last-child td{border-bottom:none}
 
   <div class="btnrow no-print hidden" id="dashActions" style="max-width:980px;margin:18px auto 0">
     <button class="btn primary" id="pdfBtn">Exporter la synthèse en PDF</button>
+    <button class="btn ghost" id="editBtn">← Modifier les fichiers</button>
     <button class="btn line" id="anonBtn" aria-pressed="false">Anonymiser (initiales)</button>
     <button class="btn line" id="resetBtn">Recommencer</button>
   </div>
@@ -319,27 +327,41 @@ function parsePayload(text){
 
 /* ===== import UI ===== */
 const drop=$('#drop'), fileInput=$('#fileInput'), filelist=$('#filelist');
-let pending=[]; // {file, name, status, record}
+let pending=[]; // {file, name, status, record, uid}
+let nextUid=1;
 drop.addEventListener('click',()=>fileInput.click());
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag');}));
 drop.addEventListener('drop',e=>{ addFiles([...e.dataTransfer.files]); });
-fileInput.addEventListener('change',e=>{ addFiles([...e.target.files]); });
+fileInput.addEventListener('change',e=>{ addFiles([...e.target.files]); fileInput.value=''; });
 
 function addFiles(files){
   files.filter(f=>f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'))
-       .forEach(f=>pending.push({file:f,name:f.name,status:'wait',record:null}));
+       .forEach(f=>pending.push({file:f,name:f.name,status:'wait',record:null,uid:nextUid++}));
   renderFilelist();
-  $('#analyzeBtn').disabled = pending.length===0;
 }
+function removeFile(uid){
+  pending=pending.filter(p=>p.uid!==uid);
+  renderFilelist();
+}
+function clearAllFiles(){ pending=[]; renderFilelist(); }
+$('#clearAll').addEventListener('click',clearAllFiles);
+
 function renderFilelist(){
-  if(!pending.length){ filelist.classList.add('hidden'); return; }
-  filelist.classList.remove('hidden');
-  filelist.innerHTML=pending.map((p,i)=>{
+  const head=$('#filelistHead');
+  if(!pending.length){
+    filelist.classList.add('hidden'); head.classList.add('hidden');
+    $('#analyzeBtn').disabled=true;
+    return;
+  }
+  filelist.classList.remove('hidden'); head.classList.remove('hidden');
+  $('#fileCount').textContent = pending.length+' fichier'+(pending.length>1?'s':'');
+  filelist.innerHTML=pending.map(p=>{
     const cls=p.status==='ok'?'ok':(p.status==='err'?'err':'');
     const tag=p.status==='ok'?(p.record?.n||'lu'):(p.status==='err'?'non reconnu':'en attente');
-    return `<div class="filerow"><span class="st ${cls}"></span><span class="nm">${p.name}</span><span class="tag">${tag}</span></div>`;
+    return `<div class="filerow"><span class="st ${cls}"></span><span class="nm">${esc(p.name)}</span><span class="tag">${esc(tag)}</span><button class="rm" title="Retirer ce fichier" onclick="removeFile(${p.uid})">×</button></div>`;
   }).join('');
+  $('#analyzeBtn').disabled = pending.length===0;
 }
 
 $('#analyzeBtn').addEventListener('click', runAnalysis);
@@ -347,16 +369,17 @@ async function runAnalysis(){
   $('#progress').classList.remove('hidden'); $('#importErr').classList.add('hidden');
   const bar=$('#progress>i'); let done=0;
   RECORDS=[];
-  // relevés déjà saisis manuellement
-  pending.filter(p=>p.manual).forEach(p=>{ if(p.record) RECORDS.push(p.record); });
   for(const p of pending){
-    if(p.manual){ done++; bar.style.width=(done/pending.length*100)+'%'; continue; }
-    try{
-      const text=await extractText(p.file);
-      const rec=parsePayload(text);
-      if(rec){ p.status='ok'; p.record=rec; RECORDS.push(rec); }
-      else{ p.status='err'; }
-    }catch(e){ p.status='err'; }
+    if(p.manual && p.record){ RECORDS.push(p.record); }
+    else if(p.status==='ok' && p.record){ RECORDS.push(p.record); }   // déjà lu : on réutilise
+    else{
+      try{
+        const text=await extractText(p.file);
+        const rec=parsePayload(text);
+        if(rec){ p.status='ok'; p.record=rec; RECORDS.push(rec); }
+        else{ p.status='err'; }
+      }catch(e){ p.status='err'; }
+    }
     done++; bar.style.width=(done/pending.length*100)+'%';
     renderFilelist();
   }
@@ -463,6 +486,7 @@ function renderDashboard(nErr){
   const effectif = parseInt($('#effectif').value,10)||STUDENTS.length;
   const moments=[...new Set(STUDENTS.map(s=>s.moment))];
   const today=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  document.title = `Boussole - Synthèse ${classe} - ${today}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
 
   const l3=STUDENTS.filter(s=>s.analysis.level===3).length;
   const l2=STUDENTS.filter(s=>s.analysis.level===2).length;
@@ -609,6 +633,15 @@ function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':
 
 /* ===== actions ===== */
 $('#pdfBtn').addEventListener('click',()=>window.print());
+$('#editBtn').addEventListener('click',()=>{
+  $('#screen-dash').classList.add('hidden');
+  $('#dashActions').classList.add('hidden');
+  $('#screen-import').classList.remove('hidden');
+  $('#progress').classList.add('hidden'); $('#progress>i').style.width='0';
+  $('#importErr').classList.add('hidden');
+  renderFilelist();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
 $('#anonBtn').addEventListener('click',e=>{
   anonymize=!anonymize; e.currentTarget.setAttribute('aria-pressed',anonymize?'true':'false');
   e.currentTarget.textContent=anonymize?'Afficher les noms':'Anonymiser (initiales)';
@@ -632,9 +665,8 @@ $('#mSave').addEventListener('click',()=>{
   const s=new Array(15).fill(5);
   modal.querySelectorAll('input[type=range]').forEach(r=>{s[parseInt(r.dataset.id,10)]=parseInt(r.value,10);});
   const rec={v:1,n:$('#mName').value.trim()||'(saisie manuelle)',c:$('#className').value.trim()||'',m:$('#mMoment').value.trim()||'—',d:'',s,cm:''};
-  pending.push({manual:true,name:rec.n+' (manuel)',status:'ok',record:rec});
+  pending.push({manual:true,name:rec.n+' (manuel)',status:'ok',record:rec,uid:nextUid++});
   renderFilelist();
-  $('#analyzeBtn').disabled=false;
   modal.classList.add('hidden');
 });
 </script>
