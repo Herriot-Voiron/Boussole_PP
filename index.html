@@ -306,7 +306,7 @@ if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloud
 /* ===== modèle d'items (identique à l'outil élève, ordre = id) ===== */
 const ITEMS=[
  {id:0, sphere:'acad', short:'Motivation'},
- {id:1, sphere:'acad', short:'Acquis'},
+ {id:1, sphere:'acad', short:'Niveau\nscolaire'},
  {id:2, sphere:'acad', short:'Résolution\nde problème'},
  {id:3, sphere:'comp', short:'Calme\nen classe'},
  {id:4, sphere:'comp', short:'Participation\norale'},
@@ -445,7 +445,7 @@ function buildStudents(){
                        .map(it=>labelOf(it.id));
       const dAvg=avg(latest.s)-avg(earliest.s);
       if(drops.length) evolution={type:'drop',from:earliest.m,items:drops};
-      else if(dAvg>=0.8) evolution={type:'up',from:earliest.m};
+      else if(dAvg>=0.5) evolution={type:'up',from:earliest.m};
       if(drops.length && a.level<3) a.level=Math.max(a.level,2);
     }
     STUDENTS.push({name:latest.n||'(sans nom)',classe:latest.c,moment:latest.m,scores:latest.s,comment:latest.cm,analysis:a,evolution,nRelev:list.length,history:list});
@@ -465,23 +465,23 @@ function analyze(s){
   const val=id=>s[id];
   const sAvg=sp=>{const ids=ITEMS.filter(i=>i.sphere===sp).map(i=>i.id);return ids.reduce((a,id)=>a+val(id),0)/ids.length;};
   const acad=sAvg('acad'),soc=sAvg('soc'),comp=sAvg('comp');
-  const alertItems=ITEMS.filter(i=>val(i.id)<=2);
-  const warnItems=ITEMS.filter(i=>val(i.id)>2&&val(i.id)<=4);
+  const alertItems=ITEMS.filter(i=>val(i.id)<=1);   // 1/5 : très bas
+  const warnItems=ITEMS.filter(i=>val(i.id)===2);   // 2/5 : bas
   const engage=avg([0,1,11,12,14,4].map(val));
-  const wellLow=[10,9,8,7,5,0].filter(id=>val(id)<=4).length;
+  const wellLow=[10,9,8,7,5,0].filter(id=>val(id)<=2).length;
   const behave=avg([3,5,6].map(val));
   const flags=[];
-  if(engage<=4 || (val(0)<=3 && (val(1)<=4||val(11)<=4)))
-    flags.push({level:engage<=3?3:2,label:'Risque de décrochage',
+  if(engage<=2.5 || (val(0)<=2 && (val(1)<=2||val(11)<=2)))
+    flags.push({level:engage<=2?3:2,label:'Risque de décrochage',
       tip:'Investissement scolaire en retrait. Proposer un entretien, valoriser une réussite concrète, associer la famille et l\'équipe.'});
-  if(wellLow>=3 || val(10)<=2 || val(9)<=2)
-    flags.push({level:(val(10)<=2||wellLow>=4)?3:2,label:'Signaux de mal-être / isolement',
+  if(wellLow>=3 || val(10)<=1 || val(9)<=1)
+    flags.push({level:(val(10)<=1||wellLow>=4)?3:2,label:'Signaux de mal-être / isolement',
       tip:'Dimensions affectives et sociales fragiles. Aborder en confiance, sans dramatiser ; relayer vers le CPE, l\'infirmier·ère, le psy-EN.'});
-  if(val(7)<=3)
+  if(val(7)<=2)
     flags.push({level:2,label:'N\'ose pas demander d\'aide',
       tip:'Difficulté possiblement silencieuse : aller vers l\'élève, proposer un cadre rassurant pour solliciter de l\'aide.'});
-  if(behave<=4 || val(5)<=2 || val(3)<=2)
-    flags.push({level:val(5)<=2?3:2,label:'Tensions / agitation signalées',
+  if(behave<=2.5 || val(5)<=1 || val(3)<=1)
+    flags.push({level:val(5)<=1?3:2,label:'Tensions / agitation signalées',
       tip:'L\'élève signale lui-même agitation ou tension. Explorer le contexte (relations, fatigue, charge) avant toute lecture disciplinaire.'});
   let level=1;
   if(alertItems.length||flags.some(f=>f.level===3)) level=3;
@@ -492,49 +492,51 @@ function analyze(s){
 /* ===== radar (moyenne classe) ===== */
 function polar(cx,cy,r,a){const t=(a-90)*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)];}
 function buildRadar(scores){
-  const W=660,H=660,cx=330,cy=330,R=200,maxR=10,labelR=R+24,N=ITEMS.length,stepA=360/N;
+  const W=660,H=660,cx=330,cy=330,R=200,maxR=5,labelR=R+24,N=ITEMS.length,stepA=360/N;
+  const AXORD=[12,13,14,2,5,3,6,4,7,10,9,8,0,1,11].map(id=>ITEMS[id]);
   let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Radar moyen de la classe">`;
-  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1);
+  AXORD.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1);
     svg+=`<path d="M${cx} ${cy} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.13"/>`;});
-  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2,rIn=R-9;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[xi0,yi0]=polar(cx,cy,rIn,a1),[xi1,yi1]=polar(cx,cy,rIn,a0);
+  AXORD.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2,rIn=R-9;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[xi0,yi0]=polar(cx,cy,rIn,a1),[xi1,yi1]=polar(cx,cy,rIn,a0);
     svg+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${xi0.toFixed(1)} ${yi0.toFixed(1)} A${rIn} ${rIn} 0 0 0 ${xi1.toFixed(1)} ${yi1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.85"/>`;});
-  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4"/>`;}
+  for(let g=1;g<maxR;g++){const rr=R*g/maxR;svg+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.2"/>`;}
   svg+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#fff" stroke-width="2"/>`;
-  ITEMS.forEach((it,i)=>{const[x,y]=polar(cx,cy,R,i*stepA);svg+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="1.4"/>`;});
-  let pts=ITEMS.map((it,i)=>{const v=Math.max(0,Math.min(10,scores[it.id]));const r=R*v/maxR;return polar(cx,cy,r,i*stepA).map(n=>n.toFixed(1)).join(',');}).join(' ');
+  AXORD.forEach((it,i)=>{const[x,y]=polar(cx,cy,R,i*stepA);svg+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="1.4"/>`;});
+  let pts=AXORD.map((it,i)=>{const v=Math.max(0,Math.min(10,scores[it.id]));const r=R*v/maxR;return polar(cx,cy,r,i*stepA).map(n=>n.toFixed(1)).join(',');}).join(' ');
   svg+=`<polygon points="${pts}" fill="#2b2740" fill-opacity="0.16" stroke="#2b2740" stroke-width="3" stroke-linejoin="round"/>`;
-  ITEMS.forEach((it,i)=>{const v=Math.max(0,Math.min(10,scores[it.id]));const r=R*v/maxR;const[x,y]=polar(cx,cy,r,i*stepA);
+  AXORD.forEach((it,i)=>{const v=Math.max(0,Math.min(10,scores[it.id]));const r=R*v/maxR;const[x,y]=polar(cx,cy,r,i*stepA);
     svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${SPHERES[it.sphere].color}" stroke="#fff" stroke-width="1.7"/>`;});
-  ITEMS.forEach((it,i)=>{const ang=i*stepA;const[lx,ly]=polar(cx,cy,labelR,ang);const a=(ang-90)*Math.PI/180,cos=Math.cos(a);
+  AXORD.forEach((it,i)=>{const ang=i*stepA;const[lx,ly]=polar(cx,cy,labelR,ang);const a=(ang-90)*Math.PI/180,cos=Math.cos(a);
     const anchor=cos>0.15?'start':(cos<-0.15?'end':'middle');const lines=it.short.split('\n');const lh=15,startY=ly-(lines.length-1)*lh/2;
     lines.forEach((ln,k)=>{svg+=`<text x="${lx.toFixed(1)}" y="${(startY+k*lh).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#3a3550">${ln}</text>`;});});
-  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<text x="${cx+4}" y="${(cy-rr+4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" fill="#9a96ad" font-weight="600">${g}</text>`;}
+  for(let g=1;g<=maxR;g++){const rr=R*g/maxR;svg+=`<text x="${cx+4}" y="${(cy-rr+4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" fill="#9a96ad" font-weight="600">${g}</text>`;}
   svg+=`</svg>`;return svg;
 }
 
 /* radar superposé : series = [{scores, color, dash, w, fillOp, current}] (du plus ancien au plus récent) */
 function buildRadarSeries(series){
-  const W=660,H=660,cx=330,cy=330,R=200,maxR=10,labelR=R+24,N=ITEMS.length,stepA=360/N;
+  const W=660,H=660,cx=330,cy=330,R=200,maxR=5,labelR=R+24,N=ITEMS.length,stepA=360/N;
+  const AXORD=[12,13,14,2,5,3,6,4,7,10,9,8,0,1,11].map(id=>ITEMS[id]);
   let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Évolution moyenne de la classe">`;
-  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1);
+  AXORD.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1);
     svg+=`<path d="M${cx} ${cy} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.10"/>`;});
-  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2,rIn=R-9;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[xi0,yi0]=polar(cx,cy,rIn,a1),[xi1,yi1]=polar(cx,cy,rIn,a0);
+  AXORD.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2,rIn=R-9;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[xi0,yi0]=polar(cx,cy,rIn,a1),[xi1,yi1]=polar(cx,cy,rIn,a0);
     svg+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${xi0.toFixed(1)} ${yi0.toFixed(1)} A${rIn} ${rIn} 0 0 0 ${xi1.toFixed(1)} ${yi1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.85"/>`;});
-  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4"/>`;}
+  for(let g=1;g<maxR;g++){const rr=R*g/maxR;svg+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.2"/>`;}
   svg+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#fff" stroke-width="2"/>`;
-  ITEMS.forEach((it,i)=>{const[x,y]=polar(cx,cy,R,i*stepA);svg+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="1.4"/>`;});
+  AXORD.forEach((it,i)=>{const[x,y]=polar(cx,cy,R,i*stepA);svg+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="1.4"/>`;});
   series.forEach(s=>{
-    const pts=ITEMS.map((it,i)=>{const v=Math.max(0,Math.min(10,s.scores[it.id]));const r=R*v/maxR;return polar(cx,cy,r,i*stepA).map(n=>n.toFixed(1)).join(',');}).join(' ');
+    const pts=AXORD.map((it,i)=>{const v=Math.max(0,Math.min(10,s.scores[it.id]));const r=R*v/maxR;return polar(cx,cy,r,i*stepA).map(n=>n.toFixed(1)).join(',');}).join(' ');
     const dash=s.dash?` stroke-dasharray="${s.dash}"`:'';
     svg+=`<polygon points="${pts}" fill="${s.color}" fill-opacity="${s.fillOp}" stroke="${s.color}" stroke-width="${s.w}"${dash} stroke-linejoin="round"/>`;
   });
   const last=series[series.length-1];
-  ITEMS.forEach((it,i)=>{const v=Math.max(0,Math.min(10,last.scores[it.id]));const r=R*v/maxR;const[x,y]=polar(cx,cy,r,i*stepA);
+  AXORD.forEach((it,i)=>{const v=Math.max(0,Math.min(10,last.scores[it.id]));const r=R*v/maxR;const[x,y]=polar(cx,cy,r,i*stepA);
     svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.4" fill="${last.color}" stroke="#fff" stroke-width="1.7"/>`;});
-  ITEMS.forEach((it,i)=>{const ang=i*stepA;const[lx,ly]=polar(cx,cy,labelR,ang);const a=(ang-90)*Math.PI/180,cos=Math.cos(a);
+  AXORD.forEach((it,i)=>{const ang=i*stepA;const[lx,ly]=polar(cx,cy,labelR,ang);const a=(ang-90)*Math.PI/180,cos=Math.cos(a);
     const anchor=cos>0.15?'start':(cos<-0.15?'end':'middle');const lines=it.short.split('\n');const lh=15,startY=ly-(lines.length-1)*lh/2;
     lines.forEach((ln,k)=>{svg+=`<text x="${lx.toFixed(1)}" y="${(startY+k*lh).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#3a3550">${ln}</text>`;});});
-  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<text x="${cx+4}" y="${(cy-rr+4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" fill="#9a96ad" font-weight="600">${g}</text>`;}
+  for(let g=1;g<=maxR;g++){const rr=R*g/maxR;svg+=`<text x="${cx+4}" y="${(cy-rr+4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" fill="#9a96ad" font-weight="600">${g}</text>`;}
   svg+=`</svg>`;return svg;
 }
 const TLPAL=[
@@ -560,7 +562,7 @@ function renderDashboard(nErr){
 
   // moyennes classe par item (instantané : dernier relevé de chaque élève)
   const classAvg=ITEMS.map(it=>avg(STUDENTS.map(s=>s.scores[it.id])));
-  const classScores={}; ITEMS.forEach((it,i)=>classScores[it.id]=classAvg[i]);
+  const classScores={}; ITEMS.forEach((it,ci)=>classScores[it.id]=classAvg[ci]);
   const sphAvg=sp=>{const ids=ITEMS.filter(i=>i.sphere===sp).map(i=>i.id);return avg(ids.map(id=>classScores[id]));};
 
   // --- évolution : moyennes par moment ---
@@ -589,7 +591,7 @@ function renderDashboard(nErr){
     <div class="kpi l3"><div class="n">${l3}</div><div class="l">À évoquer en priorité</div></div>
     <div class="kpi l2"><div class="n">${l2}</div><div class="l">Points de vigilance</div></div>
     <div class="kpi l1"><div class="n">${l1}</div><div class="l">Sans signal</div></div>
-    <div class="kpi"><div class="n">${(avg(STUDENTS.map(s=>s.analysis.overall))).toFixed(1)}</div><div class="l">Moyenne générale /10</div></div>
+    <div class="kpi"><div class="n">${(avg(STUDENTS.map(s=>s.analysis.overall))).toFixed(1)}</div><div class="l">Moyenne générale /5</div></div>
   </div>`;
   if(STUDENTS.length<effectif){
     html+=`<div class="callout info" style="margin-top:14px"><b>${effectif-STUDENTS.length} élève(s) sans réponse.</b> Pensez à vérifier qui n'a pas déposé son bilan — une absence de réponse peut elle-même être un signal.</div>`;
@@ -625,7 +627,7 @@ function renderDashboard(nErr){
           Object.keys(SPHERES).map(k=>{const c=SPHERES[k].color;const a=evoAvail?sphFrom(scLast,k):sphAvg(k);
             const d=evoAvail?deltaBadge(sphFrom(scLast,k)-sphFrom(scFirst,k)):'';
             return `<div class="sb"><span class="nm"><i style="background:${c}"></i>${SPHERES[k].name}</span>
-              <span class="track"><span class="fill" style="width:${(a/10*100).toFixed(0)}%;background:${c}"></span></span>
+              <span class="track"><span class="fill" style="width:${(a/5*100).toFixed(0)}%;background:${c}"></span></span>
               <span class="val">${a.toFixed(1)} ${d}</span></div>`;}).join('')
         }</div>
         <div class="callout info" style="margin-top:16px">${evoAvail?'Repérez les flèches rouges : ce sont les sphères qui se dégradent dans le temps, à traiter en priorité collectivement.':'Repérez la sphère la plus basse pour orienter le travail collectif, et croisez avec les alertes individuelles ci-dessous.'}</div>
@@ -690,8 +692,8 @@ function renderDashboard(nErr){
     flagged.forEach(s=>{
       const a=s.analysis;
       const lv=a.level===3?'l3':'l2';
-      const lowChips=ITEMS.filter(i=>s.scores[i.id]<=4).sort((x,y)=>s.scores[x.id]-s.scores[y.id])
-        .map(i=>`<span class="chip ${s.scores[i.id]<=2?'bad':'warn'}">${labelOf(i.id)} ${s.scores[i.id]}</span>`).join('');
+      const lowChips=ITEMS.filter(i=>s.scores[i.id]<=2).sort((x,y)=>s.scores[x.id]-s.scores[y.id])
+        .map(i=>`<span class="chip ${s.scores[i.id]<=1?'bad':'warn'}">${labelOf(i.id)} ${s.scores[i.id]}</span>`).join('');
       html+=`<div class="acard ${lv}">
         <div class="acard-h">
           <span class="who">${displayName(s)}</span>
@@ -712,7 +714,7 @@ function renderDashboard(nErr){
 
   // points collectifs (3 plus bas)
   const order=ITEMS.map(it=>({it,a:classScores[it.id]})).sort((x,y)=>x.a-y.a);
-  const lowCollective=order.filter(o=>o.a<5).slice(0,5);
+  const lowCollective=order.filter(o=>o.a<3).slice(0,5);
   if(lowCollective.length){
     html+=`<div class="section">
       <div class="section-h">Points d'attention collectifs</div>
@@ -720,7 +722,7 @@ function renderDashboard(nErr){
       <div class="collective">${
         lowCollective.map(o=>{const c=SPHERES[o.it.sphere].color;
           return `<div class="ci"><span class="nm"><i style="background:${c}"></i>${labelOf(o.it.id)}</span>
-            <span class="track"><span class="fill" style="width:${(o.a/10*100).toFixed(0)}%;background:${c}"></span></span>
+            <span class="track"><span class="fill" style="width:${(o.a/5*100).toFixed(0)}%;background:${c}"></span></span>
             <span class="val">${o.a.toFixed(1)}</span></div>`;}).join('')
       }</div></div>`;
   }
@@ -732,7 +734,7 @@ function renderDashboard(nErr){
       <thead><tr><th>Élève</th><th>Moment</th><th class="num">Acad.</th><th class="num">Sociale</th><th class="num">Comp.</th><th class="num">Gén.</th><th class="num">Statut</th></tr></thead>
       <tbody>${
         STUDENTS.map(s=>{const a=s.analysis;
-          const cell=(v)=>`<td class="num cell-score ${v<=2?'bad':(v<=4?'warn':'')}">${v.toFixed(1)}</td>`;
+          const cell=(v)=>`<td class="num cell-score ${v<2?'bad':(v<3?'warn':'')}">${v.toFixed(1)}</td>`;
           const dot=a.level===3?'l3':(a.level===2?'l2':'l1');
           return `<tr><td><b>${displayName(s)}</b></td><td>${s.moment}</td>${cell(a.acad)}${cell(a.soc)}${cell(a.comp)}${cell(a.overall)}<td class="num"><span class="dot ${dot}"></span></td></tr>`;
         }).join('')
@@ -794,13 +796,13 @@ $('#mCancel').addEventListener('click',()=>modal.classList.add('hidden'));
 function openModal(){
   $('#mSliders').innerHTML=ITEMS.map(it=>`
     <div class="mrow"><span>${labelOf(it.id)}</span>
-      <span style="display:flex;align-items:center;gap:8px"><input type="range" min="1" max="10" value="5" data-id="${it.id}" oninput="this.nextElementSibling.textContent=this.value"><span class="v">5</span></span>
+      <span style="display:flex;align-items:center;gap:8px"><input type="range" min="1" max="5" value="3" data-id="${it.id}" oninput="this.nextElementSibling.textContent=this.value"><span class="v">3</span></span>
     </div>`).join('');
   $('#mName').value=''; $('#mMoment').value="Début d'année";
   modal.classList.remove('hidden');
 }
 $('#mSave').addEventListener('click',()=>{
-  const s=new Array(15).fill(5);
+  const s=new Array(15).fill(3);
   modal.querySelectorAll('input[type=range]').forEach(r=>{s[parseInt(r.dataset.id,10)]=parseInt(r.value,10);});
   const rec={v:1,n:$('#mName').value.trim()||'(saisie manuelle)',c:$('#className').value.trim()||'',m:$('#mMoment').value.trim()||'—',d:'',s,cm:''};
   pending.push({manual:true,name:rec.n+' (manuel)',status:'ok',record:rec,uid:nextUid++});
