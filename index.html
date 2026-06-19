@@ -186,6 +186,35 @@ tr:last-child td{border-bottom:none}
 .mrow input[type=range]{width:100%}
 .mrow .v{font-family:var(--fd);font-weight:700;text-align:right}
 
+/* ===== évolution ===== */
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12.5px;font-weight:600}
+.legend .it{display:inline-flex;align-items:center;gap:7px;color:var(--ink-soft)}
+.legend .ln{width:22px;height:0;border-top-width:3px;border-top-style:solid;display:inline-block}
+.trendhead{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-soft);font-weight:600;margin-bottom:14px}
+.delta{display:inline-flex;align-items:center;gap:3px;font-family:var(--fd);font-weight:800;font-size:12.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.delta.up{color:var(--l1);background:var(--l1-bg)}
+.delta.down{color:var(--l3);background:var(--l3-bg)}
+.delta.flat{color:var(--ink-soft);background:#f1eff7}
+.sb .val{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.sb .val .delta{font-size:10.5px;padding:1px 6px}
+.subh{font-family:var(--fd);font-weight:700;font-size:14px;margin-bottom:9px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.subh .cnt{font-size:12px;font-weight:700;background:var(--primary);color:#fff;padding:2px 9px;border-radius:999px}
+.evo-table{display:grid;gap:8px}
+.evo-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;font-size:13.5px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.evo-row .nm{font-weight:600;display:flex;align-items:center;gap:7px}
+.evo-row .nm i{width:10px;height:10px;border-radius:3px;flex:none}
+.evo-row .vals{font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.evo-row .vals b{color:var(--ink)}
+.evo-row.total{background:#faf9fd;font-weight:700}
+.movers{display:flex;flex-wrap:wrap;gap:6px}
+.chip.ok{color:var(--l1);border-color:var(--l1-bd);background:var(--l1-bg)}
+.evolist{display:grid;gap:8px}
+.evi{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:9px 12px;background:#fff}
+.evi.down{border-left-color:var(--l3)} .evi.up{border-left-color:var(--l1)}
+.evi-h{display:flex;align-items:center;gap:9px;font-family:var(--fd);font-size:14px}
+.evi-t{font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;margin-top:3px}
+.evi-d{font-size:12.5px;color:var(--l3);font-weight:600;margin-top:3px}
+
 @media print{
   @page{size:A4;margin:12mm}
   body{background:#fff;padding:0}
@@ -419,11 +448,18 @@ function buildStudents(){
       else if(dAvg>=0.8) evolution={type:'up',from:earliest.m};
       if(drops.length && a.level<3) a.level=Math.max(a.level,2);
     }
-    STUDENTS.push({name:latest.n||'(sans nom)',classe:latest.c,moment:latest.m,scores:latest.s,comment:latest.cm,analysis:a,evolution,nRelev:list.length});
+    STUDENTS.push({name:latest.n||'(sans nom)',classe:latest.c,moment:latest.m,scores:latest.s,comment:latest.cm,analysis:a,evolution,nRelev:list.length,history:list});
   });
   STUDENTS.sort((x,y)=> y.analysis.level-x.analysis.level || x.analysis.overall-y.analysis.overall);
 }
 const avg=arr=>arr.reduce((a,b)=>a+b,0)/arr.length;
+function shortMoment(m){return ({"Début d'année":'Début',"Milieu d'année":'Milieu',"Fin d'année":'Fin'})[m]||m;}
+function toObj(arr){const o={};ITEMS.forEach(it=>o[it.id]=arr[it.id]);return o;}
+function deltaTxt(d){const x=Math.abs(d).toFixed(1);return d>=0?`▲ +${x}`:`▼ −${x}`;}
+function deltaBadge(d){const x=Math.abs(d).toFixed(1);
+  if(d>=0.3) return `<span class="delta up">▲ +${x}</span>`;
+  if(d<=-0.3) return `<span class="delta down">▼ −${x}</span>`;
+  return `<span class="delta flat">→ ${d>=0?'+':'−'}${x}</span>`;}
 
 function analyze(s){
   const val=id=>s[id];
@@ -476,7 +512,37 @@ function buildRadar(scores){
   svg+=`</svg>`;return svg;
 }
 
-/* ===== rendu du tableau de bord ===== */
+/* radar superposé : series = [{scores, color, dash, w, fillOp, current}] (du plus ancien au plus récent) */
+function buildRadarSeries(series){
+  const W=660,H=660,cx=330,cy=330,R=200,maxR=10,labelR=R+24,N=ITEMS.length,stepA=360/N;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Évolution moyenne de la classe">`;
+  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1);
+    svg+=`<path d="M${cx} ${cy} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.10"/>`;});
+  ITEMS.forEach((it,i)=>{const a0=i*stepA-stepA/2,a1=i*stepA+stepA/2,rIn=R-9;const[x0,y0]=polar(cx,cy,R,a0),[x1,y1]=polar(cx,cy,R,a1),[xi0,yi0]=polar(cx,cy,rIn,a1),[xi1,yi1]=polar(cx,cy,rIn,a0);
+    svg+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${xi0.toFixed(1)} ${yi0.toFixed(1)} A${rIn} ${rIn} 0 0 0 ${xi1.toFixed(1)} ${yi1.toFixed(1)} Z" fill="${SPHERES[it.sphere].color}" fill-opacity="0.85"/>`;});
+  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.4"/>`;}
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#fff" stroke-width="2"/>`;
+  ITEMS.forEach((it,i)=>{const[x,y]=polar(cx,cy,R,i*stepA);svg+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="1.4"/>`;});
+  series.forEach(s=>{
+    const pts=ITEMS.map((it,i)=>{const v=Math.max(0,Math.min(10,s.scores[it.id]));const r=R*v/maxR;return polar(cx,cy,r,i*stepA).map(n=>n.toFixed(1)).join(',');}).join(' ');
+    const dash=s.dash?` stroke-dasharray="${s.dash}"`:'';
+    svg+=`<polygon points="${pts}" fill="${s.color}" fill-opacity="${s.fillOp}" stroke="${s.color}" stroke-width="${s.w}"${dash} stroke-linejoin="round"/>`;
+  });
+  const last=series[series.length-1];
+  ITEMS.forEach((it,i)=>{const v=Math.max(0,Math.min(10,last.scores[it.id]));const r=R*v/maxR;const[x,y]=polar(cx,cy,r,i*stepA);
+    svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.4" fill="${last.color}" stroke="#fff" stroke-width="1.7"/>`;});
+  ITEMS.forEach((it,i)=>{const ang=i*stepA;const[lx,ly]=polar(cx,cy,labelR,ang);const a=(ang-90)*Math.PI/180,cos=Math.cos(a);
+    const anchor=cos>0.15?'start':(cos<-0.15?'end':'middle');const lines=it.short.split('\n');const lh=15,startY=ly-(lines.length-1)*lh/2;
+    lines.forEach((ln,k)=>{svg+=`<text x="${lx.toFixed(1)}" y="${(startY+k*lh).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#3a3550">${ln}</text>`;});});
+  for(let g=2;g<=maxR;g+=2){const rr=R*g/maxR;svg+=`<text x="${cx+4}" y="${(cy-rr+4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" fill="#9a96ad" font-weight="600">${g}</text>`;}
+  svg+=`</svg>`;return svg;
+}
+const TLPAL=[
+  {color:'#c2255c',dash:'8 5',w:2,fillOp:0.03},
+  {color:'#e8860c',dash:'1 7',w:2,fillOp:0.03},
+  {color:'#1c7ed6',dash:'2 6',w:2,fillOp:0.04},
+  {color:'#2b2740',dash:'',  w:3.2,fillOp:0.10},
+];
 function displayName(s){
   if(!anonymize) return s.name;
   return s.name.split(/\s+/).map(w=>w[0]?w[0].toUpperCase()+'.':'').join('')||'Élève';
@@ -492,10 +558,21 @@ function renderDashboard(nErr){
   const l2=STUDENTS.filter(s=>s.analysis.level===2).length;
   const l1=STUDENTS.filter(s=>s.analysis.level===1).length;
 
-  // moyennes classe par item
+  // moyennes classe par item (instantané : dernier relevé de chaque élève)
   const classAvg=ITEMS.map(it=>avg(STUDENTS.map(s=>s.scores[it.id])));
   const classScores={}; ITEMS.forEach((it,i)=>classScores[it.id]=classAvg[i]);
   const sphAvg=sp=>{const ids=ITEMS.filter(i=>i.sphere===sp).map(i=>i.id);return avg(ids.map(id=>classScores[id]));};
+
+  // --- évolution : moyennes par moment ---
+  const byMoment=new Map();
+  RECORDS.forEach(r=>{ if(!byMoment.has(r.m)) byMoment.set(r.m,[]); byMoment.get(r.m).push(r); });
+  const momentsOrder=[...byMoment.keys()].sort((a,b)=>momentRank(a)-momentRank(b));
+  const evoAvail=momentsOrder.length>1;
+  const momentAvg=m=>{const recs=byMoment.get(m);const o={};ITEMS.forEach(it=>o[it.id]=avg(recs.map(r=>r.s[it.id])));return o;};
+  const sphFrom=(sc,sp)=>{const ids=ITEMS.filter(i=>i.sphere===sp).map(i=>i.id);return avg(ids.map(id=>sc[id]));};
+  const ovFrom=sc=>avg(ITEMS.map(it=>sc[it.id]));
+  const scFirst=evoAvail?momentAvg(momentsOrder[0]):null;
+  const scLast =evoAvail?momentAvg(momentsOrder[momentsOrder.length-1]):null;
 
   let html='';
 
@@ -522,23 +599,84 @@ function renderDashboard(nErr){
   }
   html+=`</div>`;
 
-  // vue d'ensemble : radar + sphères
+  // vue d'ensemble : radar (superposé si plusieurs moments) + sphères
+  let ovChart, ovLegend='';
+  if(evoAvail){
+    const series=momentsOrder.map(m=>({scores:momentAvg(m),label:shortMoment(m),n:byMoment.get(m).length}));
+    const n=series.length;
+    series.forEach((s,i)=>Object.assign(s,TLPAL[Math.max(0,TLPAL.length-n+i)]));
+    series[series.length-1].current=true;
+    ovChart=buildRadarSeries(series);
+    ovLegend=`<div class="legend">`+series.map(s=>`<span class="it" style="${s.current?'color:var(--ink);font-weight:700':''}"><span class="ln" style="border-top-color:${s.color};border-top-width:${s.current?'4px':'3px'};border-top-style:${s.dash?'dashed':'solid'}"></span>${s.label} (${s.n})</span>`).join('')+`</div>`;
+  }else{
+    ovChart=buildRadar(classScores);
+  }
+  const ovHead = evoAvail
+    ? `<div class="trendhead">${deltaBadge(ovFrom(scLast)-ovFrom(scFirst))} <span>Tendance générale de la classe entre « ${shortMoment(momentsOrder[0])} » et « ${shortMoment(momentsOrder[momentsOrder.length-1])} »</span></div>`
+    : '';
   html+=`<div class="section">
     <div class="section-h">Vue d'ensemble de la classe</div>
-    <div class="section-sub">Profil moyen sur les 15 dimensions. Plus la toile est ample, plus le ressenti est favorable.</div>
+    <div class="section-sub">Profil moyen sur les 15 dimensions. ${evoAvail?'Chaque toile correspond à un moment de l\'année — la plus foncée est la plus récente.':'Plus la toile est ample, plus le ressenti est favorable.'}</div>
     <div class="split">
-      <div class="chartwrap">${buildRadar(classScores)}</div>
+      <div class="chartwrap">${ovChart}${ovLegend}</div>
       <div>
+        ${ovHead}
         <div class="sphere-bars">${
-          Object.keys(SPHERES).map(k=>{const a=sphAvg(k),c=SPHERES[k].color;
+          Object.keys(SPHERES).map(k=>{const c=SPHERES[k].color;const a=evoAvail?sphFrom(scLast,k):sphAvg(k);
+            const d=evoAvail?deltaBadge(sphFrom(scLast,k)-sphFrom(scFirst,k)):'';
             return `<div class="sb"><span class="nm"><i style="background:${c}"></i>${SPHERES[k].name}</span>
               <span class="track"><span class="fill" style="width:${(a/10*100).toFixed(0)}%;background:${c}"></span></span>
-              <span class="val">${a.toFixed(1)}</span></div>`;}).join('')
+              <span class="val">${a.toFixed(1)} ${d}</span></div>`;}).join('')
         }</div>
-        <div class="callout info" style="margin-top:16px">Lecture rapide : repérez la sphère la plus basse pour orienter le travail collectif, et croisez avec les alertes individuelles ci-dessous pour les situations particulières.</div>
+        <div class="callout info" style="margin-top:16px">${evoAvail?'Repérez les flèches rouges : ce sont les sphères qui se dégradent dans le temps, à traiter en priorité collectivement.':'Repérez la sphère la plus basse pour orienter le travail collectif, et croisez avec les alertes individuelles ci-dessous.'}</div>
       </div>
     </div>
   </div>`;
+
+  // ===== ÉVOLUTION SUR L'ANNÉE =====
+  if(evoAvail){
+    // par sphère : premier -> dernier moment
+    const sphRows=Object.keys(SPHERES).map(k=>{const a=sphFrom(scFirst,k),b=sphFrom(scLast,k);
+      return `<div class="evo-row"><span class="nm"><i style="background:${SPHERES[k].color}"></i>${SPHERES[k].name}</span><span class="vals">${a.toFixed(1)} → <b>${b.toFixed(1)}</b></span>${deltaBadge(b-a)}</div>`;}).join('');
+    const sphTotal=`<div class="evo-row total"><span class="nm">Ensemble</span><span class="vals">${ovFrom(scFirst).toFixed(1)} → <b>${ovFrom(scLast).toFixed(1)}</b></span>${deltaBadge(ovFrom(scLast)-ovFrom(scFirst))}</div>`;
+    // dimensions qui se dégradent le plus
+    const itemDeltas=ITEMS.map(it=>({it,d:scLast[it.id]-scFirst[it.id]})).sort((a,b)=>a.d-b.d);
+    const worst=itemDeltas.filter(o=>o.d<=-0.5).slice(0,4);
+    const best=itemDeltas.filter(o=>o.d>=0.5).slice(-4).reverse();
+
+    // évolution individuelle (élèves avec ≥2 relevés)
+    const evoStud=STUDENTS.filter(s=>s.history.length>=2).map(s=>{
+      const h=s.history, first=h[0].s, last=h[h.length-1].s;
+      const pts=h.map(x=>({m:shortMoment(x.m),ov:ovFrom(toObj(x.s))}));
+      const d=pts[pts.length-1].ov-pts[0].ov;
+      const drops=ITEMS.filter(it=>(last[it.id]-first[it.id])<=-2).map(it=>labelOf(it.id));
+      const rises=ITEMS.filter(it=>(last[it.id]-first[it.id])>=2).map(it=>labelOf(it.id));
+      return {s,pts,d,drops,rises};
+    });
+    const declines=evoStud.filter(e=>e.d<=-0.6||e.drops.length).sort((a,b)=>a.d-b.d);
+    const progress=evoStud.filter(e=>e.d>=0.6&&!e.drops.length).sort((a,b)=>b.d-a.d);
+    const trendStr=pts=>pts.map(p=>`${p.m} ${p.ov.toFixed(1)}`).join(' → ');
+
+    html+=`<div class="section">
+      <div class="section-h">Évolution sur l'année</div>
+      <div class="section-sub">Comparaison entre « ${shortMoment(momentsOrder[0])} » et « ${shortMoment(momentsOrder[momentsOrder.length-1])} ». Le cœur du suivi : ce qui monte, ce qui décroche.</div>
+      <div class="split">
+        <div>
+          <div class="subh">Par sphère</div>
+          <div class="evo-table">${sphRows}${sphTotal}</div>
+          ${worst.length?`<div class="subh" style="margin-top:16px">Dimensions en recul</div><div class="movers">${worst.map(o=>`<span class="chip warn">${labelOf(o.it.id)} ${deltaTxt(o.d)}</span>`).join('')}</div>`:''}
+          ${best.length?`<div class="subh" style="margin-top:14px">Dimensions en progrès</div><div class="movers">${best.map(o=>`<span class="chip ok">${labelOf(o.it.id)} ${deltaTxt(o.d)}</span>`).join('')}</div>`:''}
+        </div>
+        <div>
+          <div class="subh">Élèves en recul <span class="cnt">${declines.length}</span></div>
+          ${declines.length?`<div class="evolist">`+declines.map(e=>`<div class="evi down"><div class="evi-h"><b>${displayName(e.s)}</b> ${deltaBadge(e.d)}</div><div class="evi-t">${trendStr(e.pts)}</div>${e.drops.length?`<div class="evi-d">↓ ${e.drops.join(', ')}</div>`:''}</div>`).join('')+`</div>`:`<div class="callout info">Aucun élève en recul marqué.</div>`}
+          <div class="subh" style="margin-top:16px">Élèves en progrès <span class="cnt">${progress.length}</span></div>
+          ${progress.length?`<div class="evolist">`+progress.map(e=>`<div class="evi up"><div class="evi-h"><b>${displayName(e.s)}</b> ${deltaBadge(e.d)}</div><div class="evi-t">${trendStr(e.pts)}</div></div>`).join('')+`</div>`:`<div class="callout info">Aucune progression marquée pour l'instant.</div>`}
+        </div>
+      </div>
+      <div class="disclaimer">Les moyennes par moment portent sur les élèves ayant répondu à ce moment-là : une participation variable d'un relevé à l'autre peut influer sur la comparaison de classe. Les évolutions individuelles ci-dessus ne concernent que les élèves disposant d'au moins deux relevés.</div>
+    </div>`;
+  }
 
   // ALERTES individuelles
   const flagged=STUDENTS.filter(s=>s.analysis.level>=2);
